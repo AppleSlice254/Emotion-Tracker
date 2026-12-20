@@ -8,12 +8,19 @@
 </head>
 <body>
   <header class="topbar">
-    <h1>Emotion Timeline</h1>
+    <div class="brand-and-tabs">
+      <h1>Emotion Timeline</h1>
+      <div class="view-tabs" role="tablist">
+        <button class="view-tab active" data-view="day">Day</button>
+        <button class="view-tab" data-view="week">Week</button>
+        <button class="view-tab" data-view="stats">Stats</button>
+      </div>
+    </div>
 
-    <div class="date-controls">
-      <button id="prevDayBtn" title="Previous day">&larr;</button>
+    <div class="date-controls" id="dateControls">
+      <button id="prevDayBtn" title="Previous">&larr;</button>
       <input type="date" id="datePicker" />
-      <button id="nextDayBtn" title="Next day">&rarr;</button>
+      <button id="nextDayBtn" title="Next">&rarr;</button>
       <button id="todayBtn">Today</button>
     </div>
 
@@ -40,7 +47,8 @@
   </header>
 
   <main class="workspace">
-    <aside class="palette">
+    <!-- Left Sidebar (Single Column) -->
+    <aside class="palette" id="paletteSidebar">
       <div class="palette-header">
         <h2>My States</h2>
         <div class="palette-actions">
@@ -51,15 +59,46 @@
           </label>
         </div>
       </div>
-      <p class="hint">Upload your own private images. Drag states onto the timeline, drag edges to resize, or click a block to add a note.</p>
+
+      <div class="icon-size-control">
+        <label for="iconSizeSlider">Icon Size: <strong id="iconSizeValue">64px</strong></label>
+        <input type="range" id="iconSizeSlider" min="40" max="120" step="4" value="64" />
+      </div>
+
+      <p class="hint">Drag states onto the timeline. Drag edges to resize, or click a block to add a note.</p>
       <div id="emotionList" class="emotion-list"></div>
     </aside>
 
-    <section class="timeline-wrapper" id="timelineWrapper">
+    <!-- DAY VIEW -->
+    <section class="timeline-wrapper" id="dayView">
       <div class="timeline-canvas" id="timelineCanvas">
         <div class="time-header" id="timeHeader"></div>
         <div class="tracks-container" id="tracksContainer"></div>
       </div>
+    </section>
+
+    <!-- WEEKLY VIEW -->
+    <section class="week-wrapper hidden" id="weekView">
+      <div class="week-header-bar">
+        <h2 id="weekRangeTitle">Week View</h2>
+        <span class="hint" style="margin: 0;">Click any day on the left to edit it in Day View.</span>
+      </div>
+      <div class="week-scroll">
+        <div class="week-grid" id="weekGrid"></div>
+      </div>
+    </section>
+
+    <!-- STATISTICS VIEW -->
+    <section class="stats-wrapper hidden" id="statsView">
+      <div class="stats-header">
+        <h2>Emotion Statistics</h2>
+        <div class="stats-range-controls">
+          <button class="stats-range-btn active" data-range="week">This Week</button>
+          <button class="stats-range-btn" data-range="month">This Month</button>
+          <button class="stats-range-btn" data-range="all">All Time</button>
+        </div>
+      </div>
+      <div id="statsContent" class="stats-content"></div>
     </section>
   </main>
 
@@ -89,6 +128,15 @@
     <div class="modal-card">
       <h3 id="stateModalHeading" class="modal-title-only">Add State</h3>
 
+      <!-- Image preview is placed ABOVE the color picker so the popup never covers it -->
+      <div class="preview-section">
+        <div class="image-preview-box" id="imagePreviewBox" title="Click anywhere on the image to pick its color">
+          <img id="stateImagePreview" class="hidden" src="" alt="Preview" />
+          <span id="stateImagePlaceholder">No image selected</span>
+        </div>
+        <span class="preview-tip">Tip: Click directly on the image above to grab a color from it.</span>
+      </div>
+
       <div class="form-group">
         <label for="stateNameInput">State Name</label>
         <input type="text" id="stateNameInput" placeholder="e.g., Calm, Focused, Anxious" />
@@ -103,11 +151,6 @@
           <label for="stateImageInput">Image (kept private)</label>
           <input type="file" id="stateImageInput" accept="image/*" />
         </div>
-      </div>
-
-      <div class="image-preview-box">
-        <img id="stateImagePreview" class="hidden" src="" alt="Preview" />
-        <span id="stateImagePlaceholder">No image selected</span>
       </div>
 
       <div class="modal-actions">
