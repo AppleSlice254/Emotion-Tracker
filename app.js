@@ -18,7 +18,7 @@ import {
 
 // =========================================================================
 // 1. PASTE YOUR FIREBASE CONFIG HERE
-// ========================================================================
+// =========================================================================
 const firebaseConfig = {
   apiKey: "AIzaSyCdkU2mV_MfcrB9-goopxdAFslPHtV0ekc",
   authDomain: "emotion-tracker-5163e.firebaseapp.com",
@@ -1066,3 +1066,19 @@ document.getElementById("importInput").addEventListener("change", async (e) => {
         await saveDays();
         await Promise.all(
           userStates.map((s) => setDoc(doc(db, "users", currentUser.uid, "states", s.id), s))
+        );
+      }
+    } catch {
+      alert("Invalid JSON file.");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+// Initialize App
+applyIconSize(Number(localStorage.getItem(ICON_SIZE_KEY) || 64));
+renderPalette();
+initTimelineGrid();
+setDate(currentDate);
+dayView.scrollLeft = 7 * HOUR_WIDTH; // Start view at 7:00 AM
