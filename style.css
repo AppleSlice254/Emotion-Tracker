@@ -331,6 +331,40 @@ textarea {
   color: #dc2626;
   border-color: #fecaca;
 }
+/* Compact 2-column grid for 23 emotions + rounded JPEG styling */
+.palette {
+  width: 260px;
+}
+
+.emotion-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.45rem;
+}
+
+.palette-item {
+  flex-direction: column;
+  text-align: center;
+  gap: 0.3rem;
+  padding: 0.45rem;
+}
+
+.palette-item img {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.palette-item span {
+  font-size: 0.78rem;
+}
+
+.gantt-bar img,
+.modal-header img {
+  object-fit: cover;
+  border-radius: 6px;
+}
 
 .btn-danger:hover {
   background: #fef2f2;
