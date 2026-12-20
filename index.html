@@ -9,25 +9,49 @@
 <body>
   <header class="topbar">
     <h1>Emotion Timeline</h1>
+
     <div class="date-controls">
       <button id="prevDayBtn" title="Previous day">&larr;</button>
       <input type="date" id="datePicker" />
       <button id="nextDayBtn" title="Next day">&rarr;</button>
       <button id="todayBtn">Today</button>
     </div>
-    <div class="data-controls">
-      <button id="exportBtn">Export JSON</button>
-      <label class="import-label">
-        Import JSON
-        <input type="file" id="importInput" accept=".json" hidden />
-      </label>
+
+    <div class="right-controls">
+      <span id="syncStatus" class="sync-status">Saved locally</span>
+
+      <div class="data-controls">
+        <button id="exportBtn">Export JSON</button>
+        <label class="import-label">
+          Import JSON
+          <input type="file" id="importInput" accept=".json" hidden />
+        </label>
+      </div>
+
+      <div class="auth-controls">
+        <button id="signInBtn" class="btn-primary">Sign in with Google</button>
+        <div id="userInfo" class="user-info hidden">
+          <img id="userAvatar" src="" alt="" />
+          <span id="userName"></span>
+          <button id="signOutBtn">Sign out</button>
+        </div>
+      </div>
     </div>
   </header>
 
   <main class="workspace">
     <aside class="palette">
-      <h2>Emotions</h2>
-      <p class="hint">Drag an emotion onto the timeline. Drag edges to resize, or click a block to add a note.</p>
+      <div class="palette-header">
+        <h2>My States</h2>
+        <div class="palette-actions">
+          <button id="addStateBtn" class="btn-primary btn-sm">+ Add</button>
+          <label class="btn-sm import-label" title="Select multiple images at once">
+            Bulk Upload
+            <input type="file" id="bulkUploadInput" accept="image/*" multiple hidden />
+          </label>
+        </div>
+      </div>
+      <p class="hint">Upload your own private images. Drag states onto the timeline, drag edges to resize, or click a block to add a note.</p>
       <div id="emotionList" class="emotion-list"></div>
     </aside>
 
@@ -39,13 +63,13 @@
     </section>
   </main>
 
-  <!-- Modal for editing notes or deleting a block -->
+  <!-- Modal for editing timeline entry notes or deleting a block -->
   <div id="entryModal" class="modal hidden">
     <div class="modal-card">
       <div class="modal-header">
         <img id="modalIcon" src="" alt="" />
         <div>
-          <h3 id="modalTitle">Emotion</h3>
+          <h3 id="modalTitle">State</h3>
           <span id="modalTime"></span>
         </div>
       </div>
@@ -60,6 +84,42 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <!-- Modal for adding or editing a custom state -->
+  <div id="stateModal" class="modal hidden">
+    <div class="modal-card">
+      <h3 id="stateModalHeading" class="modal-title-only">Add State</h3>
+
+      <div class="form-group">
+        <label for="stateNameInput">State Name</label>
+        <input type="text" id="stateNameInput" placeholder="e.g., Calm, Focused, Anxious" />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="stateColorInput">Bar Color</label>
+          <input type="color" id="stateColorInput" value="#bfdbfe" />
+        </div>
+        <div class="form-group" style="flex: 1;">
+          <label for="stateImageInput">Image (kept private)</label>
+          <input type="file" id="stateImageInput" accept="image/*" />
+        </div>
+      </div>
+
+      <div class="image-preview-box">
+        <img id="stateImagePreview" class="hidden" src="" alt="Preview" />
+        <span id="stateImagePlaceholder">No image selected</span>
+      </div>
+
+      <div class="modal-actions">
+        <button id="deleteStateBtn" class="btn-danger hidden">Delete State</button>
+        <div class="modal-right" style="margin-left: auto;">
+          <button id="cancelStateModalBtn">Cancel</button>
+          <button id="saveStateBtn" class="btn-primary">Save State</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
 </body>
 </html>
