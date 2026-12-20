@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emotion Gantt Chart</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>Emotion Timeline</h1>
+    <div class="date-controls">
+      <button id="prevDayBtn" title="Previous day">&larr;</button>
+      <input type="date" id="datePicker" />
+      <button id="nextDayBtn" title="Next day">&rarr;</button>
+      <button id="todayBtn">Today</button>
+    </div>
+    <div class="data-controls">
+      <button id="exportBtn">Export JSON</button>
+      <label class="import-label">
+        Import JSON
+        <input type="file" id="importInput" accept=".json" hidden />
+      </label>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="palette">
+      <h2>Emotions</h2>
+      <p class="hint">Drag an emotion onto the timeline. Drag edges to resize, or click a block to add a note.</p>
+      <div id="emotionList" class="emotion-list"></div>
+    </aside>
+
+    <section class="timeline-wrapper" id="timelineWrapper">
+      <div class="timeline-canvas" id="timelineCanvas">
+        <div class="time-header" id="timeHeader"></div>
+        <div class="tracks-container" id="tracksContainer"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal for editing notes or deleting a block -->
+  <div id="entryModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <img id="modalIcon" src="" alt="" />
+        <div>
+          <h3 id="modalTitle">Emotion</h3>
+          <span id="modalTime"></span>
+        </div>
+      </div>
+      <textarea id="modalNote" rows="4" placeholder="Add a note about how you felt..."></textarea>
+      <div class="modal-actions">
+        <button id="deleteEntryBtn" class="btn-danger">Delete</button>
+        <div class="modal-right">
+          <button id="cancelModalBtn">Cancel</button>
+          <button id="saveModalBtn" class="btn-primary">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
