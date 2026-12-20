@@ -20,12 +20,13 @@ import {
 // 1. PASTE YOUR FIREBASE CONFIG HERE (from Firebase Console -> Project Settings)
 // =========================================================================
 const firebaseConfig = {
-  apiKey: "PASTE_YOUR_API_KEY",
-  authDomain: "PASTE_YOUR_PROJECT.firebaseapp.com",
-  projectId: "PASTE_YOUR_PROJECT_ID",
-  storageBucket: "PASTE_YOUR_PROJECT.firebasestorage.app",
-  messagingSenderId: "PASTE_YOUR_SENDER_ID",
-  appId: "PASTE_YOUR_APP_ID",
+  apiKey: "AIzaSyCdkU2mV_MfcrB9-goopxdAFslPHtV0ekc",
+  authDomain: "emotion-tracker-5163e.firebaseapp.com",
+  projectId: "emotion-tracker-5163e",
+  storageBucket: "emotion-tracker-5163e.firebasestorage.app",
+  messagingSenderId: "379491052561",
+  appId: "1:379491052561:web:3202c03c26f647e35655b0",
+  measurementId: "G-FFSG123MEP"
 };
 
 const isFirebaseConfigured = !firebaseConfig.apiKey.startsWith("PASTE_");
