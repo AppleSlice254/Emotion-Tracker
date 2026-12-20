@@ -18,7 +18,7 @@ import {
 
 // =========================================================================
 // 1. PASTE YOUR FIREBASE CONFIG HERE
-// =========================================================================
+// ========================================================================
 const firebaseConfig = {
   apiKey: "AIzaSyCdkU2mV_MfcrB9-goopxdAFslPHtV0ekc",
   authDomain: "emotion-tracker-5163e.firebaseapp.com",
