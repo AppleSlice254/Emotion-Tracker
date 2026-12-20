@@ -1,25 +1,32 @@
 // =========================================================================
-// 1. CONFIGURE YOUR EMOTIONS HERE
-// Replace the `image` value with paths to your own uploaded images, e.g.:
-//   image: "images/happy.png"
+// 1. CONFIGURE YOUR 23 EMOTIONS HERE
+// Rename the `name` or adjust the `color` hex code for each state anytime.
 // =========================================================================
-const placeholderSvg = (emoji, bg) =>
-  `data:image/svg+xml;utf8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">
-      <circle cx="32" cy="32" r="30" fill="${bg}"/>
-      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="32">${emoji}</text>
-    </svg>`
-  )}`;
-
 const EMOTIONS = [
-  { id: "happy",   name: "Happy",   color: "#fef08a", image: placeholderSvg("😊", "#fde047") },
-  { id: "calm",    name: "Calm",    color: "#bbf7d0", image: placeholderSvg("😌", "#86efac") },
-  { id: "focused", name: "Focused", color: "#bfdbfe", image: placeholderSvg("🎯", "#93c5fd") },
-  { id: "anxious", name: "Anxious", color: "#fed7aa", image: placeholderSvg("😰", "#fdba74") },
-  { id: "sad",     name: "Sad",     color: "#ddd6fe", image: placeholderSvg("😢", "#c4b5fd") },
-  { id: "angry",   name: "Angry",   color: "#fecaca", image: placeholderSvg("😠", "#fca5a5") },
+  { id: "state1",  name: "State 1",  color: "#fef08a", image: "images/states1.jpg" },
+  { id: "state2",  name: "State 2",  color: "#bbf7d0", image: "images/states2.jpg" },
+  { id: "state3",  name: "State 3",  color: "#bfdbfe", image: "images/states3.jpg" },
+  { id: "state4",  name: "State 4",  color: "#fed7aa", image: "images/states4.jpg" },
+  { id: "state5",  name: "State 5",  color: "#ddd6fe", image: "images/states5.jpg" },
+  { id: "state6",  name: "State 6",  color: "#fecaca", image: "images/states6.jpg" },
+  { id: "state7",  name: "State 7",  color: "#fbcfe8", image: "images/states7.jpg" },
+  { id: "state8",  name: "State 8",  color: "#a5f3fc", image: "images/states8.jpg" },
+  { id: "state9",  name: "State 9",  color: "#d9f99d", image: "images/states9.jpg" },
+  { id: "state10", name: "State 10", color: "#fde68a", image: "images/states10.jpg" },
+  { id: "state11", name: "State 11", color: "#c7d2fe", image: "images/states11.jpg" },
+  { id: "state12", name: "State 12", color: "#f5d0fe", image: "images/states12.jpg" },
+  { id: "state13", name: "State 13", color: "#99f6e4", image: "images/states13.jpg" },
+  { id: "state14", name: "State 14", color: "#fecdd3", image: "images/states14.jpg" },
+  { id: "state15", name: "State 15", color: "#e2e8f0", image: "images/states15.jpg" },
+  { id: "state16", name: "State 16", color: "#fef08a", image: "images/states16.jpg" },
+  { id: "state17", name: "State 17", color: "#bbf7d0", image: "images/states17.jpg" },
+  { id: "state18", name: "State 18", color: "#bfdbfe", image: "images/states18.jpg" },
+  { id: "state19", name: "State 19", color: "#fed7aa", image: "images/states19.jpg" },
+  { id: "state20", name: "State 20", color: "#ddd6fe", image: "images/states20.jpg" },
+  { id: "state21", name: "State 21", color: "#fecaca", image: "images/states21.jpg" },
+  { id: "state22", name: "State 22", color: "#fbcfe8", image: "images/states22.jpg" },
+  { id: "state23", name: "State 23", color: "#a5f3fc", image: "images/states23.jpg" },
 ];
-
 // Timeline settings
 const HOUR_WIDTH = 72;   // Must match --hour-width in style.css
 const TRACK_HEIGHT = 60; // Must match --track-height in style.css
