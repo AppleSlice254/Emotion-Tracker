@@ -17,7 +17,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 // =========================================================================
-// 1. PASTE YOUR FIREBASE CONFIG HERE (from Firebase Console -> Project Settings)
+// 1. PASTE YOUR FIREBASE CONFIG HERE
 // =========================================================================
 const firebaseConfig = {
   apiKey: "AIzaSyCdkU2mV_MfcrB9-goopxdAFslPHtV0ekc",
@@ -43,13 +43,14 @@ if (isFirebaseConfigured) {
 }
 
 // =========================================================================
-// 2. SETTINGS & DEFAULT COLORS
+// 2. SETTINGS & CONSTANTS
 // =========================================================================
-const HOUR_WIDTH = 72;    // Must match --hour-width in style.css
-const TRACK_HEIGHT = 140; // Must match --track-height in style.css
-const TRACK_COUNT = 3;    // Only 3 states at one time
+const HOUR_WIDTH = 72;
+const TRACK_HEIGHT = 140;
+const TRACK_COUNT = 3;
 const DAYS_STORAGE_KEY = "emotionGanttData_v1";
 const STATES_STORAGE_KEY = "emotionGanttStates_v1";
+const ICON_SIZE_KEY = "emotionGanttIconSize_v1";
 
 const PASTEL_COLORS = [
   "#fef08a", "#bbf7d0", "#bfdbfe", "#fed7aa", "#ddd6fe",
@@ -70,16 +71,25 @@ const FALLBACK_IMG =
 let userStates = JSON.parse(localStorage.getItem(STATES_STORAGE_KEY) || "[]");
 let allData = JSON.parse(localStorage.getItem(DAYS_STORAGE_KEY) || "{}");
 let currentDate = formatDateInput(new Date());
+let currentView = "day";     // "day" | "week" | "stats"
+let statsRange = "week";     // "week" | "month" | "all"
 let activeEntryId = null;
 let editingStateId = null;
 let pendingImageDataUrl = "";
 
 // DOM Elements
 const datePicker = document.getElementById("datePicker");
+const dateControls = document.getElementById("dateControls");
 const emotionList = document.getElementById("emotionList");
+const paletteSidebar = document.getElementById("paletteSidebar");
 const timeHeader = document.getElementById("timeHeader");
 const tracksContainer = document.getElementById("tracksContainer");
-const timelineWrapper = document.getElementById("timelineWrapper");
+const dayView = document.getElementById("dayView");
+const weekView = document.getElementById("weekView");
+const weekGrid = document.getElementById("weekGrid");
+const weekRangeTitle = document.getElementById("weekRangeTitle");
+const statsView = document.getElementById("statsView");
+const statsContent = document.getElementById("statsContent");
 const entryModal = document.getElementById("entryModal");
 const stateModal = document.getElementById("stateModal");
 const syncStatus = document.getElementById("syncStatus");
@@ -88,6 +98,9 @@ const signOutBtn = document.getElementById("signOutBtn");
 const userInfo = document.getElementById("userInfo");
 const userAvatar = document.getElementById("userAvatar");
 const userName = document.getElementById("userName");
+
+const iconSizeSlider = document.getElementById("iconSizeSlider");
+const iconSizeValue = document.getElementById("iconSizeValue");
 
 const stateNameInput = document.getElementById("stateNameInput");
 const stateColorInput = document.getElementById("stateColorInput");
@@ -120,6 +133,13 @@ function formatHour(hourVal) {
   return `${displayH}:${String(m).padStart(2, "0")} ${suffix}`;
 }
 
+function formatShortHour(h) {
+  if (h === 0) return "12a";
+  if (h < 12) return `${h}a`;
+  if (h === 12) return "12p";
+  return `${h - 12}p`;
+}
+
 function snapHalfHour(val) {
   return Math.round(val * 2) / 2;
 }
@@ -141,6 +161,26 @@ function getStateById(id) {
       color: "#e2e8f0",
       image: FALLBACK_IMG,
     }
+  );
+}
+
+function getWeekDates(anchorDateStr) {
+  const anchor = new Date(anchorDateStr + "T12:00:00");
+  const sunday = new Date(anchor);
+  sunday.setDate(anchor.getDate() - anchor.getDay());
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(sunday);
+    d.setDate(sunday.getDate() + i);
+    days.push(d);
+  }
+  return days;
+}
+
+function rgbToHex(r, g, b) {
+  return (
+    "#" +
+    [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")
   );
 }
 
@@ -175,7 +215,45 @@ function compressImageFile(file, size = 200, quality = 0.78) {
 }
 
 // =========================================================================
-// 3. LOCAL + CLOUD STORAGE
+// 3. GLOBAL ICON SIZE SETTING
+// =========================================================================
+function applyIconSize(px) {
+  document.documentElement.style.setProperty("--icon-size", `${px}px`);
+  iconSizeSlider.value = px;
+  iconSizeValue.textContent = `${px}px`;
+  localStorage.setItem(ICON_SIZE_KEY, String(px));
+}
+
+iconSizeSlider.addEventListener("input", (e) => {
+  applyIconSize(Number(e.target.value));
+});
+
+// =========================================================================
+// 4. VIEW SWITCHING (DAY / WEEK / STATS)
+// =========================================================================
+function switchView(view) {
+  currentView = view;
+  document.querySelectorAll(".view-tab").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.view === view);
+  });
+
+  dayView.classList.toggle("hidden", view !== "day");
+  weekView.classList.toggle("hidden", view !== "week");
+  statsView.classList.toggle("hidden", view !== "stats");
+  paletteSidebar.classList.toggle("hidden", view !== "day");
+  dateControls.classList.toggle("hidden", view === "stats");
+
+  if (view === "day") renderEntries();
+  if (view === "week") renderWeekView();
+  if (view === "stats") renderStatsView();
+}
+
+document.querySelectorAll(".view-tab").forEach((btn) => {
+  btn.addEventListener("click", () => switchView(btn.dataset.view));
+});
+
+// =========================================================================
+// 5. LOCAL + CLOUD STORAGE
 // =========================================================================
 function saveLocal() {
   try {
@@ -252,7 +330,6 @@ async function loadCloudData(uid) {
     if (cloudStates.length > 0) {
       userStates = cloudStates;
     } else if (userStates.length > 0) {
-      // First sign-in with local states: upload them privately to cloud
       await Promise.all(
         userStates.map((s) => setDoc(doc(db, "users", uid, "states", s.id), s))
       );
@@ -266,7 +343,7 @@ async function loadCloudData(uid) {
 
     saveLocal();
     renderPalette();
-    renderEntries();
+    refreshActiveView();
     syncStatus.textContent = "Synced to cloud";
   } catch (err) {
     console.error("Cloud load failed:", err);
@@ -274,8 +351,14 @@ async function loadCloudData(uid) {
   }
 }
 
+function refreshActiveView() {
+  if (currentView === "day") renderEntries();
+  if (currentView === "week") renderWeekView();
+  if (currentView === "stats") renderStatsView();
+}
+
 // =========================================================================
-// 4. AUTHENTICATION
+// 6. AUTHENTICATION
 // =========================================================================
 signInBtn.addEventListener("click", async () => {
   if (!isFirebaseConfigured) {
@@ -311,14 +394,14 @@ if (auth) {
       userStates = JSON.parse(localStorage.getItem(STATES_STORAGE_KEY) || "[]");
       allData = JSON.parse(localStorage.getItem(DAYS_STORAGE_KEY) || "{}");
       renderPalette();
-      renderEntries();
+      refreshActiveView();
       syncStatus.textContent = "Saved locally";
     }
   });
 }
 
 // =========================================================================
-// 5. CUSTOM STATE MANAGEMENT (ADD / EDIT / BULK UPLOAD)
+// 7. CUSTOM STATE MANAGEMENT + CLICK-TO-PICK COLOR FROM IMAGE
 // =========================================================================
 function openStateModal(stateObj = null) {
   editingStateId = stateObj ? stateObj.id : null;
@@ -352,6 +435,28 @@ function closeStateModal() {
   pendingImageDataUrl = "";
   stateModal.classList.add("hidden");
 }
+
+// Click directly on the preview image to sample a pixel's color
+stateImagePreview.addEventListener("click", (e) => {
+  if (!stateImagePreview.naturalWidth) return;
+  const rect = stateImagePreview.getBoundingClientRect();
+  const x = Math.floor(((e.clientX - rect.left) / rect.width) * stateImagePreview.naturalWidth);
+  const y = Math.floor(((e.clientY - rect.top) / rect.height) * stateImagePreview.naturalHeight);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = stateImagePreview.naturalWidth;
+  canvas.height = stateImagePreview.naturalHeight;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(stateImagePreview, 0, 0);
+
+  const pixel = ctx.getImageData(
+    clamp(x, 0, canvas.width - 1),
+    clamp(y, 0, canvas.height - 1),
+    1,
+    1
+  ).data;
+  stateColorInput.value = rgbToHex(pixel[0], pixel[1], pixel[2]);
+});
 
 document.getElementById("addStateBtn").addEventListener("click", () => openStateModal(null));
 document.getElementById("cancelStateModalBtn").addEventListener("click", closeStateModal);
@@ -400,7 +505,7 @@ document.getElementById("saveStateBtn").addEventListener("click", async () => {
   }
 
   renderPalette();
-  renderEntries();
+  refreshActiveView();
   closeStateModal();
 });
 
@@ -410,18 +515,15 @@ deleteStateBtn.addEventListener("click", async () => {
   userStates = userStates.filter((s) => s.id !== idToDelete);
   await deleteSingleState(idToDelete);
   renderPalette();
-  renderEntries();
+  refreshActiveView();
   closeStateModal();
 });
 
-// Bulk Upload multiple images at once (great for adding 23 states quickly)
 document.getElementById("bulkUploadInput").addEventListener("change", async (e) => {
   const files = Array.from(e.target.files);
   if (!files.length) return;
 
-  // Sort filenames naturally (e.g., states1, states2 ... states23)
   files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-
   syncStatus.textContent = `Processing ${files.length} images...`;
   const created = [];
 
@@ -465,7 +567,7 @@ document.getElementById("bulkUploadInput").addEventListener("change", async (e) 
 });
 
 // =========================================================================
-// 6. RENDER PALETTE & TIMELINE
+// 8. RENDER PALETTE & DAY VIEW
 // =========================================================================
 function renderPalette() {
   emotionList.innerHTML = "";
@@ -636,7 +738,243 @@ function attachBarInteractions(bar, entry) {
 }
 
 // =========================================================================
-// 7. ENTRY MODAL, DATE NAVIGATION, & BACKUP EXPORT/IMPORT
+// 9. WEEKLY VIEW
+// =========================================================================
+function renderWeekView() {
+  const days = getWeekDates(currentDate);
+  const todayStr = formatDateInput(new Date());
+  const fmt = (d) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  weekRangeTitle.textContent = `Week of ${fmt(days[0])} – ${fmt(days[6])}`;
+
+  let html = `
+    <div class="week-time-row">
+      <div class="week-day-col-header">Day</div>
+      <div class="week-hours-track">
+        ${Array.from({ length: 24 }, (_, h) => `<div class="week-hour-cell">${formatShortHour(h)}</div>`).join("")}
+      </div>
+    </div>
+  `;
+
+  days.forEach((d) => {
+    const dateStr = formatDateInput(d);
+    const dayName = d.toLocaleDateString(undefined, { weekday: "short" });
+    const entries = allData[dateStr] || [];
+    const isToday = dateStr === todayStr;
+
+    const barsHtml = entries
+      .map((entry) => {
+        const emo = getStateById(entry.emotionId);
+        const leftPct = (entry.start / 24) * 100;
+        const widthPct = (entry.duration / 24) * 100;
+        const topPx = (entry.track || 0) * 30 + 5;
+        const title = `${emo.name} (${formatHour(entry.start)} – ${formatHour(entry.start + entry.duration)})${entry.note ? ": " + entry.note : ""}`;
+
+        return `
+          <div class="week-bar"
+               data-date="${dateStr}"
+               title="${escapeHtml(title)}"
+               style="left:${leftPct}%; width:${widthPct}%; top:${topPx}px; background:${emo.color};">
+            <img src="${emo.image}" alt="" />
+            <span>${escapeHtml(emo.name)}</span>
+          </div>
+        `;
+      })
+      .join("");
+
+    html += `
+      <div class="week-day-row ${isToday ? "is-today" : ""}">
+        <div class="week-day-label" data-date="${dateStr}">
+          <span class="week-day-name">${dayName}</span>
+          <span class="week-day-date">${fmt(d)}</span>
+        </div>
+        <div class="week-day-timeline">${barsHtml}</div>
+      </div>
+    `;
+  });
+
+  weekGrid.innerHTML = html;
+
+  weekGrid.querySelectorAll("[data-date]").forEach((el) => {
+    el.addEventListener("click", () => {
+      setDate(el.dataset.date);
+      switchView("day");
+    });
+  });
+}
+
+// =========================================================================
+// 10. STATISTICS VIEW
+// =========================================================================
+document.querySelectorAll(".stats-range-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    statsRange = btn.dataset.range;
+    document.querySelectorAll(".stats-range-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.range === statsRange);
+    });
+    renderStatsView();
+  });
+});
+
+function getFilteredEntriesForStats() {
+  const weekSet = new Set(getWeekDates(currentDate).map(formatDateInput));
+  const monthPrefix = currentDate.slice(0, 7); // YYYY-MM
+  const matched = [];
+  const daysSet = new Set();
+
+  Object.entries(allData).forEach(([dateStr, entries]) => {
+    if (!Array.isArray(entries) || entries.length === 0) return;
+    if (statsRange === "week" && !weekSet.has(dateStr)) return;
+    if (statsRange === "month" && !dateStr.startsWith(monthPrefix)) return;
+
+    daysSet.add(dateStr);
+    entries.forEach((e) => matched.push({ ...e, dateStr }));
+  });
+
+  return { entries: matched, daysCount: daysSet.size };
+}
+
+function renderStatsView() {
+  const { entries, daysCount } = getFilteredEntriesForStats();
+
+  if (entries.length === 0) {
+    statsContent.innerHTML = `
+      <div class="stats-panel">
+        <p class="hint" style="margin: 0;">No emotions logged for this time period yet. Switch to Day View and drag states onto the timeline to see statistics here.</p>
+      </div>
+    `;
+    return;
+  }
+
+  let totalHours = 0;
+  const byState = {};
+  const hourlyTotals = Array(24).fill(0);
+  const timeBlocks = [
+    { name: "Night",     sub: "12 AM – 6 AM",  start: 0,  end: 6,  hours: 0, states: {} },
+    { name: "Morning",   sub: "6 AM – 12 PM",  start: 6,  end: 12, hours: 0, states: {} },
+    { name: "Afternoon", sub: "12 PM – 6 PM",  start: 12, end: 18, hours: 0, states: {} },
+    { name: "Evening",   sub: "6 PM – 12 AM",  start: 18, end: 24, hours: 0, states: {} },
+  ];
+
+  entries.forEach((entry) => {
+    const dur = Number(entry.duration) || 0;
+    totalHours += dur;
+
+    if (!byState[entry.emotionId]) {
+      byState[entry.emotionId] = { id: entry.emotionId, count: 0, hours: 0 };
+    }
+    byState[entry.emotionId].count += 1;
+    byState[entry.emotionId].hours += dur;
+
+    // Distribute duration across each hour and time-of-day block
+    const startH = entry.start;
+    const endH = entry.start + dur;
+    for (let h = 0; h < 24; h++) {
+      const overlap = Math.max(0, Math.min(endH, h + 1) - Math.max(startH, h));
+      if (overlap > 0) {
+        hourlyTotals[h] += overlap;
+        const block = timeBlocks[Math.floor(h / 6)];
+        block.hours += overlap;
+        block.states[entry.emotionId] = (block.states[entry.emotionId] || 0) + overlap;
+      }
+    }
+  });
+
+  const sortedStates = Object.values(byState).sort((a, b) => b.hours - a.hours);
+  const topState = getStateById(sortedStates[0].id);
+  const maxHourVal = Math.max(...hourlyTotals, 0.1);
+
+  const stateRowsHtml = sortedStates
+    .map((st) => {
+      const emo = getStateById(st.id);
+      const pct = totalHours > 0 ? Math.round((st.hours / totalHours) * 100) : 0;
+      return `
+        <div class="state-stat-row">
+          <img src="${emo.image}" alt="" />
+          <div class="state-stat-info">
+            <div class="state-stat-top">
+              <strong>${escapeHtml(emo.name)}</strong>
+              <span>${st.hours.toFixed(1)} hrs &middot; ${st.count} ${st.count === 1 ? "time" : "times"} (${pct}%)</span>
+            </div>
+            <div class="state-stat-bar-bg">
+              <div class="state-stat-bar-fill" style="width:${pct}%; background:${emo.color};"></div>
+            </div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  const timeBlocksHtml = timeBlocks
+    .map((blk) => {
+      const topEntry = Object.entries(blk.states).sort((a, b) => b[1] - a[1])[0];
+      let topHtml = `<span class="hint" style="margin:0;">No data</span>`;
+      if (topEntry) {
+        const emo = getStateById(topEntry[0]);
+        topHtml = `
+          <div class="time-block-top-state">
+            <img src="${emo.image}" alt="" />
+            <span>${escapeHtml(emo.name)} (${topEntry[1].toFixed(1)}h)</span>
+          </div>
+        `;
+      }
+      return `
+        <div class="time-block-card">
+          <div class="time-block-title">${blk.name}</div>
+          <div class="time-block-sub">${blk.sub} &middot; ${blk.hours.toFixed(1)} hrs total</div>
+          ${topHtml}
+        </div>
+      `;
+    })
+    .join("");
+
+  const hourlyBarsHtml = hourlyTotals
+    .map((val, h) => {
+      const pct = Math.round((val / maxHourVal) * 100);
+      return `
+        <div class="hourly-bar-col" title="${formatHour(h)}: ${val.toFixed(1)} hrs logged">
+          <div class="hourly-bar-fill" style="height:${pct}%;"></div>
+          <span class="hourly-bar-label">${h % 3 === 0 ? formatShortHour(h) : ""}</span>
+        </div>
+      `;
+    })
+    .join("");
+
+  statsContent.innerHTML = `
+    <div class="stats-summary-grid">
+      <div class="stat-card">
+        <div class="stat-card-label">Total Hours Logged</div>
+        <div class="stat-card-value">${totalHours.toFixed(1)}h</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Total Entries</div>
+        <div class="stat-card-value">${entries.length}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Days Tracked</div>
+        <div class="stat-card-value">${daysCount}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Most Present State</div>
+        <div class="stat-card-value" style="font-size:1.1rem;">${escapeHtml(topState.name)}</div>
+      </div>
+    </div>
+
+    <div class="stats-panel">
+      <h3>State Breakdown (Hours & Frequency)</h3>
+      ${stateRowsHtml}
+    </div>
+
+    <div class="stats-panel">
+      <h3>Time of Day Patterns</h3>
+      <div class="time-blocks-grid">${timeBlocksHtml}</div>
+      <div class="stat-card-label">Activity by Hour of Day</div>
+      <div class="hourly-chart">${hourlyBarsHtml}</div>
+    </div>
+  `;
+}
+
+// =========================================================================
+// 11. ENTRY MODAL, DATE NAVIGATION, & BACKUP EXPORT/IMPORT
 // =========================================================================
 function openEntryModal(entry) {
   activeEntryId = entry.id;
@@ -677,7 +1015,7 @@ document.getElementById("cancelModalBtn").addEventListener("click", closeEntryMo
 function setDate(dateStr) {
   currentDate = dateStr;
   datePicker.value = currentDate;
-  renderEntries();
+  refreshActiveView();
 }
 
 function shiftDate(days) {
@@ -687,11 +1025,16 @@ function shiftDate(days) {
 }
 
 datePicker.addEventListener("change", (e) => setDate(e.target.value));
-document.getElementById("prevDayBtn").addEventListener("click", () => shiftDate(-1));
-document.getElementById("nextDayBtn").addEventListener("click", () => shiftDate(1));
-document.getElementById("todayBtn").addEventListener("click", () => setDate(formatDateInput(new Date())));
+document.getElementById("prevDayBtn").addEventListener("click", () =>
+  shiftDate(currentView === "week" ? -7 : -1)
+);
+document.getElementById("nextDayBtn").addEventListener("click", () =>
+  shiftDate(currentView === "week" ? 7 : 1)
+);
+document.getElementById("todayBtn").addEventListener("click", () =>
+  setDate(formatDateInput(new Date()))
+);
 
-// Export / Import JSON (includes both private states/images and timeline entries)
 document.getElementById("exportBtn").addEventListener("click", () => {
   const payload = { states: userStates, days: allData };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -718,23 +1061,8 @@ document.getElementById("importInput").addEventListener("change", async (e) => {
       }
       saveLocal();
       renderPalette();
-      renderEntries();
+      refreshActiveView();
       if (currentUser && db) {
         await saveDays();
         await Promise.all(
           userStates.map((s) => setDoc(doc(db, "users", currentUser.uid, "states", s.id), s))
-        );
-      }
-    } catch {
-      alert("Invalid JSON file.");
-    }
-  };
-  reader.readAsText(file);
-  e.target.value = "";
-});
-
-// Initialize App
-renderPalette();
-initTimelineGrid();
-setDate(currentDate);
-timelineWrapper.scrollLeft = 7 * HOUR_WIDTH; // Start view at 7:00 AM
